@@ -1,0 +1,6 @@
+{
+  "name": "Crestline",
+  "description": "Full HD 2D platformer with custom level editor, real-time multiplayer rooms, custom character skins, and cloud level sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,322 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidArchetype(val) {
+      return val in ['runner', 'knight', 'ranger', 'robot', 'fox', 'astronaut'];
+    }
+
+    function isValidHeadgear(val) {
+      return val in ['none', 'crown', 'headband', 'horns', 'wizard', 'halo', 'antenna', 'cap'];
+    }
+
+    function isValidTrail(val) {
+      return val in ['none', 'scarf', 'cape', 'jetpack', 'comet'];
+    }
+
+    function isValidVisor(val) {
+      return val in ['classic', 'visor', 'determined', 'happy', 'cyclops'];
+    }
+
+    function isValidTheme(val) {
+      return val in ['highlands', 'canyon', 'frost', 'citadel'];
+    }
+
+    function isValidDifficulty(val) {
+      return val in ['easy', 'medium', 'hard'];
+    }
+
+    function isValidSkinMap(skin) {
+      return skin is map
+        && skin.keys().hasAll([
+          'archetype', 'primaryColor', 'secondaryColor', 'visorColor',
+          'accentColor', 'headgear', 'trail', 'visorStyle'
+        ])
+        && skin.keys().hasOnly([
+          'archetype', 'primaryColor', 'secondaryColor', 'visorColor',
+          'accentColor', 'headgear', 'trail', 'visorStyle'
+        ])
+        && isValidArchetype(skin.archetype)
+        && isHexColor(skin.primaryColor)
+        && isHexColor(skin.secondaryColor)
+        && isHexColor(skin.visorColor)
+        && isHexColor(skin.accentColor)
+        && isValidHeadgear(skin.headgear)
+        && isValidTrail(skin.trail)
+        && isValidVisor(skin.visorStyle);
+    }
+
+    // 3. Entity Validation Blueprints (called on BOTH create & update; no resource/diff usage)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'activeSkin', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'activeSkin', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && isValidSkinMap(data.activeSkin)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSkin(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'archetype', 'primaryColor', 'secondaryColor',
+          'visorColor', 'accentColor', 'headgear', 'trail', 'visorStyle', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'archetype', 'primaryColor', 'secondaryColor',
+          'visorColor', 'accentColor', 'headgear', 'trail', 'visorStyle', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 28
+        && isValidArchetype(data.archetype)
+        && isHexColor(data.primaryColor)
+        && isHexColor(data.secondaryColor)
+        && isHexColor(data.visorColor)
+        && isHexColor(data.accentColor)
+        && isValidHeadgear(data.headgear)
+        && isValidTrail(data.trail)
+        && isValidVisor(data.visorStyle)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLevelRecord(data) {
+      return data.keys().hasAll(['ownerId', 'levelId', 'bestTimeMs', 'bestStars', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'levelId', 'bestTimeMs', 'bestStars', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.levelId)
+        && data.bestTimeMs is int && data.bestTimeMs >= 100 && data.bestTimeMs <= 3600000
+        && data.bestStars is int && data.bestStars >= 0 && data.bestStars <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedLevel(data) {
+      return data.keys().hasAll([
+          'ownerId', 'authorName', 'title', 'description', 'theme', 'difficulty',
+          'width', 'height', 'rows', 'gemCount', 'starCount', 'isPublic',
+          'likesCount', 'playsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'authorName', 'title', 'description', 'theme', 'difficulty',
+          'width', 'height', 'rows', 'gemCount', 'starCount', 'isPublic',
+          'likesCount', 'playsCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 32
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 48
+        && data.description is string && data.description.size() <= 140
+        && isValidTheme(data.theme)
+        && isValidDifficulty(data.difficulty)
+        && data.width is int && data.width >= 16 && data.width <= 140
+        && data.height is int && data.height >= 8 && data.height <= 32
+        && data.rows is list
+        && data.rows.size() >= 8 && data.rows.size() <= 32
+        && data.rows.size() == data.height
+        && data.rows[0] is string && data.rows[0].size() >= 16 && data.rows[0].size() <= 140
+        && data.gemCount is int && data.gemCount >= 0 && data.gemCount <= 1000
+        && data.starCount is int && data.starCount >= 0 && data.starCount <= 100
+        && data.isPublic is bool
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.playsCount is int && data.playsCount >= 0 && data.playsCount <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLevelLike(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. User Profiles (Public, zero PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeSkin', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+
+      // Private saved custom skins subcollection
+      match /skins/{skinId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(skinId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(skinId)
+          && request.auth.uid == userId
+          && isValidSavedSkin(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(skinId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+      }
+
+      // Personal best level records subcollection
+      match /records/{levelId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(levelId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(levelId)
+          && request.auth.uid == userId
+          && isValidLevelRecord(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().levelId == levelId
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(levelId)
+          && isValidLevelRecord(incoming())
+          && request.auth.uid == userId
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().levelId == existing().levelId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['bestTimeMs', 'bestStars', 'updatedAt']);
+
+        allow delete: if isVerified() && isValidId(userId) && isValidId(levelId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // 5. Shared Community Levels
+    match /levels/{levelId} {
+      allow get: if isValidId(levelId) && (
+        existing().isPublic == true || (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(levelId)
+        && isValidSharedLevel(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().playsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(levelId)
+        && isValidSharedLevel(incoming())
+        && (
+          // Action A: Owner edits level metadata/grid
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().likesCount == existing().likesCount
+            && incoming().playsCount == existing().playsCount
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'title', 'description', 'theme', 'difficulty',
+              'width', 'height', 'rows', 'gemCount', 'starCount', 'isPublic', 'updatedAt'
+            ])
+          )
+          // Action B: Atomic like increment paired with creating like doc
+          || (
+            existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && incoming().likesCount == existing().likesCount + 1
+            && incoming().updatedAt == request.time
+            && !exists(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+          )
+          // Action C: Atomic unlike decrement paired with deleting like doc
+          || (
+            existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/levels/$(levelId)/likes/$(request.auth.uid))
+          )
+          // Action D: Increment play counter by 1 on public level
+          || (
+            existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playsCount', 'updatedAt'])
+            && incoming().playsCount == existing().playsCount + 1
+            && incoming().updatedAt == request.time
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(levelId)
+        && existing().ownerId == request.auth.uid;
+
+      // Per-user like subcollection synchronized with parent likesCount
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(levelId) && isValidId(userId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidLevelLike(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/levels/$(levelId))
+          && getAfter(/databases/$(database)/documents/levels/$(levelId)).data.likesCount
+             == get(/databases/$(database)/documents/levels/$(levelId)).data.likesCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(levelId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && existing().userId == request.auth.uid
+          && exists(/databases/$(database)/documents/levels/$(levelId))
+          && getAfter(/databases/$(database)/documents/levels/$(levelId)).data.likesCount
+             == get(/databases/$(database)/documents/levels/$(levelId)).data.likesCount - 1;
+      }
+    }
+  }
+}

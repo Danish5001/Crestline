@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public player profile with no PII (display name and active custom skin configuration).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "activeSkin": {
+          "type": "object",
+          "description": "Active character skin appearance properties."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "activeSkin", "updatedAt"]
+    },
+    "SavedSkin": {
+      "title": "SavedSkin",
+      "description": "Custom character skin preset saved in the user's private closet subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28
+        },
+        "archetype": {
+          "type": "string",
+          "enum": ["runner", "knight", "ranger", "robot", "fox", "astronaut"]
+        },
+        "primaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "secondaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "visorColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "headgear": {
+          "type": "string",
+          "enum": ["none", "crown", "headband", "horns", "wizard", "halo", "antenna", "cap"]
+        },
+        "trail": {
+          "type": "string",
+          "enum": ["none", "scarf", "cape", "jetpack", "comet"]
+        },
+        "visorStyle": {
+          "type": "string",
+          "enum": ["classic", "visor", "determined", "happy", "cyclops"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "archetype",
+        "primaryColor",
+        "secondaryColor",
+        "visorColor",
+        "accentColor",
+        "headgear",
+        "trail",
+        "visorStyle",
+        "createdAt"
+      ]
+    },
+    "SharedLevel": {
+      "title": "SharedLevel",
+      "description": "Published custom platformer level shared with the community.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["highlands", "canyon", "frost", "citadel"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "array",
+          "description": "Grid rows encoded with single-char tile symbols."
+        },
+        "gemCount": {
+          "type": "integer"
+        },
+        "starCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "playsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "title",
+        "description",
+        "theme",
+        "difficulty",
+        "width",
+        "height",
+        "rows",
+        "gemCount",
+        "starCount",
+        "isPublic",
+        "likesCount",
+        "playsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelLike": {
+      "title": "LevelLike",
+      "description": "Per-user like marker for atomic like count updates on a shared level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "LevelRecord": {
+      "title": "LevelRecord",
+      "description": "Personal best clear time for a built-in or shared level.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bestTimeMs": {
+          "type": "integer"
+        },
+        "bestStars": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "levelId", "bestTimeMs", "bestStars", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player public profile with active custom skin and display name (no email or PII)."
+    },
+    "/users/{userId}/skins/{skinId}": {
+      "schema": { "$ref": "#/entities/SavedSkin" },
+      "description": "Private collection of custom skins saved by the player."
+    },
+    "/users/{userId}/records/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelRecord" },
+      "description": "Personal best completion times and stars for levels."
+    },
+    "/levels/{levelId}": {
+      "schema": { "$ref": "#/entities/SharedLevel" },
+      "description": "Community shared custom platformer levels."
+    },
+    "/levels/{levelId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/LevelLike" },
+      "description": "Per-user like document synchronized atomically with likesCount."
+    }
+  }
+}
